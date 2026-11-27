@@ -5,10 +5,7 @@ import com.fonseca.algashop.authorizationserver.application.user.UserAccountProp
 import com.fonseca.algashop.authorizationserver.application.user.mail.AuthUserMailSender;
 import com.fonseca.algashop.authorizationserver.application.user.query.AuthUserNotFoundException;
 import com.fonseca.algashop.authorizationserver.application.user.query.AuthUserOutput;
-import com.fonseca.algashop.authorizationserver.domain.model.user.AuthUser;
-import com.fonseca.algashop.authorizationserver.domain.model.user.AuthUserPasswordManager;
-import com.fonseca.algashop.authorizationserver.domain.model.user.AuthUserRepository;
-import com.fonseca.algashop.authorizationserver.domain.model.user.VerificationTokenHasher;
+import com.fonseca.algashop.authorizationserver.domain.model.user.*;
 import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
 import org.springframework.security.access.AccessDeniedException;
@@ -66,6 +63,27 @@ public class AuthUserManagementApplicationService {
 		return AuthUserOutput.from(authUserRepository.save(authUser));
 	}
 
+	public AuthUserOutput update(UUID userId, MyUserUpdateInput input) {
+		AuthUser user = authUserRepository.findById(userId)
+			.orElseThrow(() -> new AuthUserNotFoundException(userId));
+
+		if (!securityCheck.canEditUser(user.getType(), user.getId())) {
+			throw new AccessDeniedException("Cannot edit user");
+		}
+
+		user.setName(input.getName());
+
+		return AuthUserOutput.from(authUserRepository.save(user));
+	}
+
+	public void delete(UUID userId) {
+		AuthUser user = authUserRepository.findById(userId)
+			.orElseThrow(() -> new AuthUserNotFoundException(userId));
+		verifyPermissionToArchiveOwnUser(user);
+		user.anonymize();
+		authUserRepository.save(user);
+	}
+
 	private void verifyCanEditUser(AuthUser authUser, AuthUserUpdateInput input) {
 
 		if (!securityCheck.canEditUser(authUser.getType(), authUser.getId())) {
@@ -77,11 +95,10 @@ public class AuthUserManagementApplicationService {
 		}
 	}
 
-	public void delete(UUID userId) {
-		AuthUser user = authUserRepository.findById(userId)
-			.orElseThrow(() -> new AuthUserNotFoundException(userId));
-		user.anonymize();
-
-		authUserRepository.save(user);
+	private void verifyPermissionToArchiveOwnUser(AuthUser user) {
+		if (securityCheck.getAuthenticatedUserId().equals(user.getId()) &&
+			user.getType() != AuthUserType.CUSTOMER) {
+			throw new AccessDeniedException("Only CUSTOMER users can delete their own profile");
+		}
 	}
 }
