@@ -1,4 +1,9 @@
 spring:
+  cloud:
+    aws:
+      region:
+        static: us-east-1
+      endpoint: http://algashop-localstack:4566
   mail:
     host: localhost
     port: 1025
@@ -163,6 +168,22 @@ algashop:
       domainName: algashop.local
     csp:
       policyDirectives: frame-ancestors 'self' http://admin.algashop.local:4200 http://auth.algashop.local:8081
+
+management:
+  info:
+    env.enabled: true
+  health:
+    redis:
+      enabled: false
+  endpoints:
+    web:
+      exposure:
+        include: health,info,env
+  endpoint:
+    health:
+      show-details: always
+    env:
+      show-values: always
 
 logging:
   level:
