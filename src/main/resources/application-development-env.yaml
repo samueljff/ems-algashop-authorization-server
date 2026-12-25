@@ -121,7 +121,7 @@ spring:
                 - products:read
                 - categories:read
                 - users:write
-                - shipping-costs-preview
+                - shipping-costs:preview
                 - invoices:read
                 - invoices:write
             token:
